@@ -44,6 +44,33 @@ describe('Popover', () => {
     })
   }
 
+  it('does not apply outer caret styles to a nested popover', () => {
+    render(
+      <div style={{height: 200, width: 200}}>
+        <Popover open caret="bottom" data-testid="outer">
+          <Popover.Content data-testid="outer-content">
+            <Popover open caret="top" data-testid="nested">
+              <Popover.Content data-testid="nested-content">Nested</Popover.Content>
+            </Popover>
+          </Popover.Content>
+        </Popover>
+      </div>,
+    )
+
+    const outerContent = page.getByTestId('outer-content').element()
+    const outerCaret = getComputedStyle(outerContent, '::before')
+    // `getComputedStyle` resolves to the *used* value of `top` for absolutely
+    // positioned elements, so it reflects the content height rather than `auto`.
+    expect(outerCaret.top).toBe(`${outerContent.offsetHeight}px`)
+    expect(outerCaret.bottom).toBe('-16px')
+
+    // The nested popover keeps its own caret position instead of inheriting the outer one.
+    const nestedContent = page.getByTestId('nested-content').element()
+    const nestedCaret = getComputedStyle(nestedContent, '::before')
+    expect(nestedCaret.top).toBe('-16px')
+    expect(nestedCaret.bottom).toBe(`${nestedContent.offsetHeight}px`)
+  })
+
   it('renders data-component attributes for Popover and Popover.Content', async () => {
     render(<Popover data-testid="popover" />)
     render(<Popover.Content data-testid="content" />)
